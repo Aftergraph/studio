@@ -36,3 +36,10 @@ test('company settings fail closed on incomplete issuer identity', () => {
     issuer: { name: 'No Registration Ltd', address: 'Somewhere 1', countryCode: 'GB' },
   }), /issuer_registration_required/);
 });
+
+test('sequence cannot rewind to a voided invoice number', () => {
+  const billing = billingFixtureState();
+  billing.invoices.push({ id: 'invoice-1500', number: '1500', status: 'void', customerId: 'other', visitIds: [] });
+  assert.throws(() => updateBillingSettings(billing, { invoiceSequence: { nextNumber: 1500 } }),
+    error => error?.code === 'invoice_sequence_conflict' && error?.status === 409);
+});

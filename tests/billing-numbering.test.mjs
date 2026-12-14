@@ -40,3 +40,20 @@ test('draft snapshots structured party identifiers used by document adapters', (
   assert.equal(result.invoice.customerSnapshot.registrationScheme, '0184');
   assert.deepEqual(result.invoice.customerSnapshot.endpoint, { schemeId: '0184', value: '12345678' });
 });
+
+test('voided invoice number remains permanently reserved', () => {
+  const billing = billingFixtureState();
+  billing.invoices.push({ id: 'invoice-1370', number: '1370', status: 'void', customerId: 'other', visitIds: [] });
+  assert.throws(() => createBillingDraft(billing, {
+    customerId: 'customer-katrine', visitIds: ['katrine-2026-09-07'],
+    number: '1370', issueDate: '2026-09-11', actor: 'operator-1',
+  }), error => error?.code === 'invoice_number_conflict' && error?.status === 409);
+});
+test('automatic numbering never reuses a voided reservation', () => {
+  const billing = billingFixtureState();
+  billing.invoices.push({ id: 'invoice-1370', number: '1370', status: 'void', customerId: 'other', visitIds: [] });
+  assert.throws(() => createBillingDraft(billing, {
+    customerId: 'customer-katrine', visitIds: ['katrine-2026-09-07'],
+    issueDate: '2026-09-11', actor: 'operator-1',
+  }), error => error?.code === 'invoice_number_conflict' && error?.status === 409);
+});

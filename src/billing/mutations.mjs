@@ -157,7 +157,7 @@ export function createBillingDraft(billing, {
   );
   if (!ready) throw codedError('billing_not_ready');
 
-  if (next.invoices.some((invoice) => invoice.status !== 'void' && String(invoice.number) === resolvedNumber)) {
+  if (next.invoices.some((invoice) => String(invoice.number) === resolvedNumber)) {
     throw codedError('invoice_number_conflict', 'invoice number already reserved', 409);
   }
 
@@ -309,7 +309,7 @@ export function updateBillingSettings(billing, {
     const nextNumber = invoiceSequence?.nextNumber;
     if (!Number.isInteger(nextNumber) || nextNumber < 1) throw codedError('invalid_invoice_sequence');
     const maxReserved = (next.invoices || [])
-      .filter((entry) => entry?.status !== 'void' && /^\d+$/.test(String(entry?.number || '')))
+      .filter((entry) => /^\d+$/.test(String(entry?.number || '')))
       .reduce((max, entry) => Math.max(max, Number(entry.number)), 0);
     if (nextNumber <= maxReserved) throw codedError('invoice_sequence_conflict', 'invoice sequence would reuse a reserved number', 409);
     next.settings.invoiceSequence = { nextNumber };
